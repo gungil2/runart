@@ -1,0 +1,15 @@
+{
+  "name": "RunArt 러닝 스튜디오",
+  "short_name": "RunArt",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/384/384276.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
