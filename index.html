@@ -1,0 +1,1979 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RunArt · 스마트 러닝 페이스 & 궤적 아트워크 스튜디오</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #0b1320;
+      margin: 0;
+      padding: 0;
+      overscroll-behavior-y: none;
+    }
+    /* 모바일 앱 프레임 스크롤바 숨김 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+  </style>
+</head>
+<body class="flex justify-center min-h-screen bg-slate-950">
+  <!-- 모바일 앱 컨테이너 (최대 폭 430px) -->
+  <div id="appShell" class="w-full max-w-[430px] min-h-screen bg-[#f6f5f0] text-slate-900 flex flex-col relative shadow-2xl overflow-hidden">
+
+    <!-- 상단 앱 헤더 & 날씨 상태 바 -->
+    <header class="bg-[#102033] text-white px-4 pt-3.5 pb-3 rounded-b-3xl shadow-md z-20 shrink-0">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center font-extrabold text-slate-950 text-sm shadow">
+            RA
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold tracking-tight leading-none">RunArt <span class="text-emerald-400 font-semibold text-xs">Studio</span></h1>
+            <p class="text-[11px] text-slate-300 mt-0.5">워치 궤적 아트 · AI 러너 인증샷</p>
+          </div>
+        </div>
+        <!-- 상단 미니 날씨 배지 -->
+        <button onclick="switchTab('home')" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/15 px-2.5 py-1.5 rounded-2xl text-xs transition">
+          <span id="topWeatherIcon">🌫️</span>
+          <span id="topWeatherTemp" class="font-bold text-emerald-300">-1°C</span>
+          <span class="text-slate-300 text-[10px]">수원 화서</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 토스트 메시지 배너 (alert 대체) -->
+    <div id="toastBox" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[390px] opacity-0 transition-all duration-300">
+      <div id="toastInner" class="bg-slate-900/95 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-xl border border-emerald-400/30 text-center">
+        알림 메시지
+      </div>
+    </div>
+
+    <!-- 메인 스크롤 컨텐츠 영역 -->
+    <main id="mainScroll" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-4 pb-24 space-y-4">
+
+      <!-- ========================================================= -->
+      <!-- TAB 1: 홈 · 날씨 & 워치 연동 -->
+      <!-- ========================================================= -->
+      <section id="tab-home" class="space-y-4">
+
+        <!-- 오늘의 러닝 날씨 & 컨디션 위젯 -->
+        <div class="rounded-3xl bg-gradient-to-br from-[#13293d] via-[#1b3a54] to-[#134e4a] text-white p-4 shadow-lg">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="inline-flex items-center gap-1.5 bg-white/15 px-2.5 py-0.5 rounded-full text-[11px] font-medium text-emerald-200 mb-1.5">
+                <span>오늘의 러닝 컨디션</span>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span id="weatherMainTemp" class="text-3xl font-extrabold tracking-tight">-1°C</span>
+                <span id="weatherFeelsLike" class="text-xs text-slate-200">체감 -4°C · 새벽 물안개</span>
+              </div>
+              <p id="weatherMetaLine" class="text-[11px] text-slate-300 mt-1">바람 2.1m/s (북서) · 습도 68% · 미세먼지 좋음</p>
+            </div>
+            <div id="weatherBigEmoji" class="text-4xl select-none">🌫️</div>
+          </div>
+
+          <!-- 날씨 시뮬레이션 선택 버튼 -->
+          <div class="grid grid-cols-4 gap-1.5 mt-3 pt-3 border-t border-white/15">
+            <button onclick="setWeatherPreset('fog')" data-w="fog" class="weather-btn py-1.5 px-1 rounded-xl text-[11px] font-semibold bg-emerald-400 text-slate-950 transition">
+              🌫️ 새벽안개
+            </button>
+            <button onclick="setWeatherPreset('clear')" data-w="clear" class="weather-btn py-1.5 px-1 rounded-xl text-[11px] font-semibold bg-white/10 text-white transition">
+              ☀️ 맑음 8°
+            </button>
+            <button onclick="setWeatherPreset('cold')" data-w="cold" class="weather-btn py-1.5 px-1 rounded-xl text-[11px] font-semibold bg-white/10 text-white transition">
+              ❄️ 영하 -4°
+            </button>
+            <button onclick="setWeatherPreset('rain')" data-w="rain" class="weather-btn py-1.5 px-1 rounded-xl text-[11px] font-semibold bg-white/10 text-white transition">
+              🌧️ 보슬비
+            </button>
+          </div>
+
+          <!-- 복장 및 페이스 팁 -->
+          <div class="mt-3 bg-black/25 rounded-2xl p-2.5 flex items-start gap-2">
+            <span class="text-sm mt-0.5">🧥</span>
+            <p id="weatherAdviceText" class="text-xs text-emerald-100 leading-relaxed">
+              영하권 새벽 물안개 러닝: 얇은 방풍 재킷과 방한 장갑 착용을 권장합니다. 초반 1km는 7'20"/km 안팎으로 천천히 워밍업하세요.
+            </p>
+          </div>
+        </div>
+
+        <!-- 월간 누적 러닝 목표 트래커 -->
+        <div class="glass-card rounded-3xl p-4 border border-slate-200/80">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">2026년 12월 누적</span>
+              <h2 class="text-base font-extrabold text-slate-900 mt-1">월간 러닝 목표 트래커</h2>
+            </div>
+            <button onclick="toggleGoalEditor()" class="text-xs font-semibold text-slate-500 hover:text-slate-900 bg-slate-100 px-2.5 py-1.5 rounded-xl">
+              목표 수정
+            </button>
+          </div>
+
+          <!-- 목표 거리 수정 박스 (토글) -->
+          <div id="goalEditorBox" class="hidden mb-3 bg-slate-50 p-2.5 rounded-2xl border border-slate-200 flex items-center gap-2">
+            <label class="text-xs font-semibold text-slate-700 shrink-0">월 목표(km):</label>
+            <input id="goalInput" type="number" min="10" max="1000" step="5" value="160" class="w-full px-2.5 py-1.5 text-sm rounded-xl border border-slate-300 bg-white font-bold" />
+            <button onclick="saveMonthlyGoal()" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-xl shrink-0">저장</button>
+          </div>
+
+          <div class="flex items-end justify-between mt-1">
+            <div>
+              <span id="monthlyTotalKm" class="text-2xl font-extrabold text-slate-900">18.7</span>
+              <span class="text-xs font-semibold text-slate-500">/ <span id="monthlyGoalKm">160</span> km</span>
+            </div>
+            <div class="text-right">
+              <span id="monthlyPercentText" class="text-sm font-extrabold text-emerald-600">11.7%</span>
+              <p class="text-[11px] text-slate-500">평균 페이스 <strong id="monthlyAvgPace" class="text-slate-800">6'56"/km</strong></p>
+            </div>
+          </div>
+
+          <!-- 프로그레스 바 -->
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden mt-2.5">
+            <div id="monthlyProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-500" style="width: 11.7%"></div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-100 text-center">
+            <div class="bg-slate-50 rounded-2xl py-2">
+              <p class="text-[10px] text-slate-500">총 러닝 횟수</p>
+              <p id="statRunCount" class="text-sm font-extrabold text-slate-800 mt-0.5">3회</p>
+            </div>
+            <div class="bg-slate-50 rounded-2xl py-2">
+              <p class="text-[10px] text-slate-500">잔여 목표</p>
+              <p id="statRemainKm" class="text-sm font-extrabold text-slate-800 mt-0.5">141.3km</p>
+            </div>
+            <div class="bg-slate-50 rounded-2xl py-2">
+              <p class="text-[10px] text-slate-500">최장 거리</p>
+              <p id="statMaxKm" class="text-sm font-extrabold text-emerald-700 mt-0.5">7.2km</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 스마트워치 연동 (.GPX / .TCX 업로드) & 샘플 불러오기 -->
+        <div class="glass-card rounded-3xl p-4 border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">⌚ 스마트워치 기록 연동</h2>
+              <p class="text-xs text-slate-500">삼성헬스 · 가민 · 스트라바 GPX/TCX 파일 불러오기</p>
+            </div>
+            <span class="text-[11px] font-bold px-2 py-1 rounded-xl bg-teal-50 text-teal-700">GPS 파서</span>
+          </div>
+
+          <!-- GPX / TCX 파일 선택 버튼 -->
+          <label class="block w-full cursor-pointer rounded-2xl border-2 border-dashed border-emerald-400/70 bg-emerald-50/50 hover:bg-emerald-50 p-3 text-center transition">
+            <input id="watchFileInput" type="file" accept=".gpx,.tcx,.xml" class="hidden" onchange="handleWatchFileUpload(event)" />
+            <span class="text-xs font-extrabold text-emerald-800 block">📂 워치 GPX / TCX 파일 선택하기</span>
+            <span class="text-[11px] text-slate-500 mt-0.5 block">파일 선택 즉시 좌표 궤적·페이스 추출 및 아트 생성</span>
+          </label>
+
+          <!-- 원터치 워치 샘플 코스 불러오기 -->
+          <div>
+            <p class="text-[11px] font-bold text-slate-600 mb-1.5">⚡ 파일 없이 바로 테스트 (워치 샘플 코스 1터치 연동)</p>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="loadSampleWatchRun('seohocheon')" class="p-2 rounded-2xl bg-slate-900 text-white text-left hover:bg-slate-800 transition">
+                <span class="text-[10px] text-emerald-300 block font-bold">수원 서호천</span>
+                <span class="text-xs font-extrabold block mt-0.5">왕복 7.2km</span>
+                <span class="text-[10px] text-slate-300">6'52"/km</span>
+              </button>
+              <button onclick="loadSampleWatchRun('seoho_park')" class="p-2 rounded-2xl bg-slate-900 text-white text-left hover:bg-slate-800 transition">
+                <span class="text-[10px] text-emerald-300 block font-bold">서호호수공원</span>
+                <span class="text-xs font-extrabold block mt-0.5">2바퀴 5.4km</span>
+                <span class="text-[10px] text-slate-300">6'48"/km</span>
+              </button>
+              <button onclick="loadSampleWatchRun('ilwol_lake')" class="p-2 rounded-2xl bg-slate-900 text-white text-left hover:bg-slate-800 transition">
+                <span class="text-[10px] text-emerald-300 block font-bold">일월호수 새벽</span>
+                <span class="text-xs font-extrabold block mt-0.5">2바퀴 6.1km</span>
+                <span class="text-[10px] text-slate-300">7'04"/km</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 빠른 수동 기록 입력 -->
+          <div class="pt-2 border-t border-slate-100">
+            <p class="text-xs font-extrabold text-slate-800 mb-2">✍️ 빠른 러닝 수동 기록 입력</p>
+            <div class="space-y-2">
+              <input id="manualCourseInput" type="text" placeholder="코스명 (예: 수원 서호천 야간 러닝)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-500" />
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="text-[10px] text-slate-500 block mb-0.5">거리 (km)</label>
+                  <input id="manualDistInput" type="number" step="0.1" min="0.5" placeholder="6.0" class="w-full px-2.5 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-slate-50" />
+                </div>
+                <div>
+                  <label class="text-[10px] text-slate-500 block mb-0.5">시간 (분)</label>
+                  <input id="manualMinInput" type="number" min="1" placeholder="41" class="w-full px-2.5 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-slate-50" />
+                </div>
+                <div>
+                  <label class="text-[10px] text-slate-500 block mb-0.5">초</label>
+                  <input id="manualSecInput" type="number" min="0" max="59" placeholder="30" class="w-full px-2.5 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-slate-50" />
+                </div>
+              </div>
+              <button onclick="addManualRun()" class="w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+                기록 저장하고 궤적 아트 만들기 →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 2: 궤적 아트워크 & AI SNS 인증샷 스튜디오 -->
+      <!-- ========================================================= -->
+      <section id="tab-studio" class="hidden space-y-4">
+
+        <!-- 대상 러닝 기록 선택 바 -->
+        <div class="glass-card rounded-3xl p-3.5 border border-slate-200/80">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <span class="text-[10px] font-bold text-emerald-700 uppercase">현재 작업 중인 러닝</span>
+              <select id="studioRunSelect" onchange="onStudioRunChange()" class="w-full mt-0.5 text-xs font-extrabold text-slate-900 bg-slate-100 px-2.5 py-2 rounded-xl border border-slate-200">
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 스튜디오 모드 전환 (① 궤적 일러스트 아트 vs ② 카메라 없이 AI 러너 인증샷) -->
+        <div class="grid grid-cols-2 gap-2 bg-slate-200/80 p-1.5 rounded-2xl">
+          <button id="modeBtnRoute" onclick="setStudioMode('route')" class="py-2 rounded-xl text-xs font-extrabold bg-[#102033] text-white shadow transition">
+            🎨 1. 궤적 일러스트 아트
+          </button>
+          <button id="modeBtnSelfie" onclick="setStudioMode('selfie')" class="py-2 rounded-xl text-xs font-extrabold text-slate-700 transition">
+            📸 2. AI 러너 인증샷 카드
+          </button>
+        </div>
+
+        <!-- 캔버스 아트워크 출력 카드 -->
+        <div class="glass-card rounded-3xl p-3.5 border border-slate-200/80 space-y-3">
+          <div class="relative w-full aspect-[4/5] rounded-2xl overflow-hidden bg-slate-900 shadow-inner border border-slate-200">
+            <canvas id="artCanvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- 모드 1 옵션: 궤적 아트 4종 스타일 -->
+          <div id="routeStyleControls" class="space-y-2">
+            <p class="text-[11px] font-bold text-slate-600">궤적 그림 스타일 선택 (4종)</p>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="setArtStyle('watercolor')" data-style="watercolor" class="art-style-btn py-2 px-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white text-left">
+                ① 수채화 호수 일러스트
+              </button>
+              <button onclick="setArtStyle('neon')" data-style="neon" class="art-style-btn py-2 px-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 text-left">
+                ② 네온 야경 트레일
+              </button>
+              <button onclick="setArtStyle('poster')" data-style="poster" class="art-style-btn py-2 px-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 text-left">
+                ③ 미니멀 엽서 포스터
+              </button>
+              <button onclick="setArtStyle('mist')" data-style="mist" class="art-style-btn py-2 px-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 text-left">
+                ④ 새벽 물안개 풍경화
+              </button>
+            </div>
+          </div>
+
+          <!-- 모드 2 옵션: 카메라 없이 AI 러너 인증샷 합성 -->
+          <div id="selfieStyleControls" class="hidden space-y-2.5">
+            <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
+              <div class="flex items-center gap-2.5">
+                <div id="avatarThumbWrap" class="w-10 h-10 rounded-full bg-emerald-100 border border-emerald-400 flex items-center justify-center overflow-hidden text-lg shrink-0">
+                  🏃‍♂️
+                </div>
+                <div>
+                  <p class="text-xs font-extrabold text-slate-800">내 러너 프로필 캐릭터/사진</p>
+                  <p class="text-[10px] text-slate-500">1회 등록 후 폰에 자동 저장됩니다</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1">
+                <label class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold">
+                  사진 등록
+                  <input type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)" />
+                </label>
+                <button onclick="resetAvatarPhoto()" class="px-2 py-1.5 rounded-xl bg-slate-200 text-slate-700 text-[11px] font-bold">기본</button>
+              </div>
+            </div>
+
+            <div>
+              <p class="text-[11px] font-bold text-slate-600 mb-1.5">당시 현장 시간대 · 날씨 풍경 매칭</p>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="setScenePreset('dawn_lake')" data-scene="dawn_lake" class="scene-btn py-2 px-2 rounded-xl text-[11px] font-bold bg-emerald-600 text-white">
+                  🌫️ 새벽 07시 호수
+                </button>
+                <button onclick="setScenePreset('winter_rain')" data-scene="winter_rain" class="scene-btn py-2 px-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700">
+                  🌧️ 저녁 보슬비
+                </button>
+                <button onclick="setScenePreset('sunny_riverside')" data-scene="sunny_riverside" class="scene-btn py-2 px-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700">
+                  ☀️ 맑은 낮 수변
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PNG 이미지 저장 버튼 -->
+          <button onclick="downloadArtPng()" class="w-full py-3 rounded-2xl bg-[#102033] hover:bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md transition">
+            <span>📥 고화질 SNS 인증 이미지 저장 (PNG)</span>
+          </button>
+        </div>
+
+        <!-- 완주 직후 3줄 SNS 캡션 & 해시태그 자동 생성기 -->
+        <div class="glass-card rounded-3xl p-4 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900">✍️ SNS 캡션 & 해시태그 자동 완성</h3>
+            <div class="flex gap-1">
+              <button onclick="setCaptionTone('clean')" data-tone="clean" class="tone-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-600 text-white">담백형</button>
+              <button onclick="setCaptionTone('mood')" data-tone="mood" class="tone-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600">감성형</button>
+              <button onclick="setCaptionTone('goal')" data-tone="goal" class="tone-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600">목표형</button>
+            </div>
+          </div>
+          <textarea id="snsCaptionBox" rows="4" class="w-full p-3 text-xs leading-relaxed rounded-2xl bg-slate-50 border border-slate-200 text-slate-800 focus:outline-none"></textarea>
+          <button onclick="copySnsCaption()" class="w-full py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition">
+            📋 SNS 문구 + 해시태그 복사하기
+          </button>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 3: 코스 추천 (주변 & 국내외) -->
+      <!-- ========================================================= -->
+      <section id="tab-courses" class="hidden space-y-3.5">
+        <div class="glass-card rounded-3xl p-4 border border-slate-200/80">
+          <h2 class="text-base font-extrabold text-slate-900">🗺️ 추천 러닝 코스 큐레이션</h2>
+          <p class="text-xs text-slate-500 mt-0.5">익숙한 수원 물길 코스부터 국내·해외 여행지 추천 루트까지</p>
+
+          <!-- 지역 필터 탭 -->
+          <div class="grid grid-cols-3 gap-1.5 mt-3 bg-slate-100 p-1 rounded-2xl">
+            <button onclick="filterCourses('local')" data-cflt="local" class="course-flt-btn py-2 rounded-xl text-xs font-extrabold bg-[#102033] text-white transition">
+              내 주변 (수원)
+            </button>
+            <button onclick="filterCourses('domestic')" data-cflt="domestic" class="course-flt-btn py-2 rounded-xl text-xs font-extrabold text-slate-600 transition">
+              국내 추천
+            </button>
+            <button onclick="filterCourses('global')" data-cflt="global" class="course-flt-btn py-2 rounded-xl text-xs font-extrabold text-slate-600 transition">
+              해외 여행지
+            </button>
+          </div>
+        </div>
+
+        <!-- 코스 카드 리스트 컨테이너 -->
+        <div id="courseListContainer" class="space-y-3"></div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 4: 기록 목록 & 상세 보기 -->
+      <!-- ========================================================= -->
+      <section id="tab-history" class="hidden space-y-3">
+        <div class="glass-card rounded-3xl p-4 border border-slate-200/80 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">📊 내 러닝 기록 히스토리</h2>
+            <p class="text-xs text-slate-500">기록을 누르면 해당 궤적 아트 & AI 인증 카드로 열립니다</p>
+          </div>
+          <button onclick="resetDemoData()" class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-xl">
+            샘플 복원
+          </button>
+        </div>
+
+        <div id="historyListContainer" class="space-y-2.5"></div>
+      </section>
+
+    </main>
+
+    <!-- 하단 4개 탭 네비게이션 -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-2 grid grid-cols-4 gap-1 z-30">
+      <button onclick="switchTab('home')" data-nav="home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-emerald-700 bg-emerald-50 font-extrabold transition">
+        <span class="text-base">🌤️</span>
+        <span class="text-[11px] mt-0.5">홈·날씨</span>
+      </button>
+      <button onclick="switchTab('studio')" data-nav="studio" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 font-semibold transition">
+        <span class="text-base">🎨</span>
+        <span class="text-[11px] mt-0.5">궤적·SNS아트</span>
+      </button>
+      <button onclick="switchTab('courses')" data-nav="courses" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 font-semibold transition">
+        <span class="text-base">🗺️</span>
+        <span class="text-[11px] mt-0.5">코스 추천</span>
+      </button>
+      <button onclick="switchTab('history')" data-nav="history" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 font-semibold transition">
+        <span class="text-base">📋</span>
+        <span class="text-[11px] mt-0.5">기록·워치</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 초기 샘플 데이터 및 상태 관리 (localStorage 연동)
+    // =========================================================================
+    const STORAGE_KEY_RUNS = 'runart_runs_v1';
+    const STORAGE_KEY_GOAL = 'runart_goal_v1';
+    const STORAGE_KEY_AVATAR = 'runart_avatar_v1';
+
+    // 수원 서호천, 서호호수공원, 일월호수 실제 느낌의 GPS 좌표 시퀀스
+    const SAMPLE_COORDS = {
+      seohocheon: [
+        [37.2842, 126.9891], [37.2825, 126.9896], [37.2804, 126.9903], [37.2781, 126.9909],
+        [37.2758, 126.9912], [37.2735, 126.9906], [37.2712, 126.9898], [37.2690, 126.9892],
+        [37.2692, 126.9896], [37.2715, 126.9903], [37.2738, 126.9911], [37.2761, 126.9916],
+        [37.2785, 126.9913], [37.2808, 126.9907], [37.2829, 126.9900], [37.2844, 126.9894]
+      ],
+      seoho_park: [
+        [37.2798, 126.9865], [37.2812, 126.9845], [37.2826, 126.9822], [37.2821, 126.9798],
+        [37.2802, 126.9784], [37.2779, 126.9788], [37.2764, 126.9809], [37.2768, 126.9836],
+        [37.2781, 126.9858], [37.2799, 126.9866], [37.2814, 126.9844], [37.2825, 126.9819],
+        [37.2800, 126.9785], [37.2766, 126.9811], [37.2783, 126.9859], [37.2798, 126.9865]
+      ],
+      ilwol_lake: [
+        [37.2889, 126.9732], [37.2906, 126.9718], [37.2923, 126.9702], [37.2931, 126.9681],
+        [37.2920, 126.9662], [37.2899, 126.9658], [37.2880, 126.9671], [37.2873, 126.9695],
+        [37.2879, 126.9718], [37.2890, 126.9731], [37.2908, 126.9716], [37.2929, 126.9680],
+        [37.2898, 126.9659], [37.2875, 126.9697], [37.2889, 126.9732]
+      ],
+      han_river: [
+        [37.5265, 126.9328], [37.5238, 126.9415], [37.5205, 126.9522], [37.5172, 126.9645],
+        [37.5141, 126.9768], [37.5115, 126.9882], [37.5102, 126.9965]
+      ],
+      vientiane: [
+        [17.9628, 102.6035], [17.9592, 102.6088], [17.9565, 102.6145], [17.9612, 102.6178],
+        [17.9668, 102.6184], [17.9705, 102.6188], [17.9675, 102.6122], [17.9631, 102.6041]
+      ],
+      nhatrang: [
+        [12.0612, 109.2015], [12.0675, 109.1992], [12.0748, 109.1968], [12.0815, 109.1945],
+        [12.0750, 109.1966], [12.0678, 109.1990], [12.0615, 109.2013]
+      ]
+    };
+
+    const DEFAULT_RUNS = [
+      {
+        id: 'run_1',
+        date: '2026-12-15 07:05',
+        course: '수원 일월호수 새벽 물안개 러닝',
+        distanceKm: 6.1,
+        durationSec: 2586, // 43분 06초 -> 7'04"/km
+        weatherIcon: '🌫️',
+        weatherLabel: '새벽 물안개 · -1°C',
+        tempC: -1,
+        scenePreset: 'dawn_lake',
+        artStyle: 'mist',
+        coords: SAMPLE_COORDS.ilwol_lake
+      },
+      {
+        id: 'run_2',
+        date: '2026-12-13 18:40',
+        course: '수원 서호천 수변길 왕복',
+        distanceKm: 7.2,
+        durationSec: 2966, // 49분 26초 -> 6'52"/km
+        weatherIcon: '🌧️',
+        weatherLabel: '겨울 저녁 보슬비 · 2°C',
+        tempC: 2,
+        scenePreset: 'winter_rain',
+        artStyle: 'neon',
+        coords: SAMPLE_COORDS.seohocheon
+      },
+      {
+        id: 'run_3',
+        date: '2026-12-10 08:15',
+        course: '서호호수공원 순환 2바퀴',
+        distanceKm: 5.4,
+        durationSec: 2203, // 36분 43초 -> 6'48"/km
+        weatherIcon: '☀️',
+        weatherLabel: '맑음 · 6°C',
+        tempC: 6,
+        scenePreset: 'sunny_riverside',
+        artStyle: 'watercolor',
+        coords: SAMPLE_COORDS.seoho_park
+      }
+    ];
+
+    const COURSE_CATALOG = [
+      // 내 주변 (수원)
+      {
+        id: 'c_seohocheon',
+        category: 'local',
+        region: '경기 수원 · 화서/천천',
+        name: '수원 서호천 수변길 왕복 코스',
+        distance: 7.2,
+        difficulty: '초급 · 평탄',
+        bestTime: '이른 아침 · 야간 조명 양호',
+        surface: '우레탄 & 정비된 하천 산책로',
+        tip: '신호등 없이 길게 뻗은 하천변 직선 구간이 많아 일정한 페이스 훈련에 최적입니다.',
+        coordKey: 'seohocheon'
+      },
+      {
+        id: 'c_seohopark',
+        category: 'local',
+        region: '경기 수원 · 화서동',
+        name: '서호호수공원 순환 코스 (2바퀴)',
+        distance: 5.4,
+        difficulty: '초급 · 호수 전망',
+        bestTime: '일출 직후 · 해 질 녘',
+        surface: '흙길 + 데크 + 포장 순환로',
+        tip: '호수 수면과 철새 풍경이 어우러져 카메라 없이 뛰어도 멋진 인증샷 배경이 됩니다.',
+        coordKey: 'seoho_park'
+      },
+      {
+        id: 'c_ilwol',
+        category: 'local',
+        region: '경기 수원 · 천천동',
+        name: '수원 일월호수 공원 순환길 (2바퀴)',
+        distance: 6.1,
+        difficulty: '초급 · 산책/조깅',
+        bestTime: '새벽 06:30~08:00 물안개 시간',
+        surface: '완만한 수변 산책로',
+        tip: '기온이 낮은 새벽엔 호수 위로 물안개가 피어오르니 보온 장갑을 챙기면 좋습니다.',
+        coordKey: 'ilwol_lake'
+      },
+      // 국내 추천
+      {
+        id: 'c_hangang',
+        category: 'domestic',
+        region: '서울 · 여의도~반포',
+        name: '한강 여의도~반포 수변 코스트',
+        distance: 8.5,
+        difficulty: '초·중급 · 평탄',
+        bestTime: '일몰 30분 전 야경 타임',
+        surface: '한강 자전거·보행 분리 우레탄길',
+        tip: '한강 다리 조명과 강바람을 맞으며 빌드업 러닝하기 좋은 대표 도심 코스입니다.',
+        coordKey: 'han_river'
+      },
+      {
+        id: 'c_seoulforest',
+        category: 'domestic',
+        region: '서울 · 성동구',
+        name: '서울숲~뚝섬 한강 연결 루프',
+        distance: 6.4,
+        difficulty: '초급 · 숲길+강변',
+        bestTime: '오전 07:00~09:00',
+        surface: '숲길 산책로 & 한강변 포장로',
+        tip: '울창한 메타세쿼이아 숲길과 탁 트인 한강 뷰를 한 번에 즐길 수 있습니다.',
+        coordKey: 'seoho_park'
+      },
+      {
+        id: 'c_bomun',
+        category: 'domestic',
+        region: '경북 경주 · 보문단지',
+        name: '경주 보문호수 순환 둘레길',
+        distance: 7.8,
+        difficulty: '초급 · 완만',
+        bestTime: '이른 아침 · 벚꽃/단풍 시즌',
+        surface: '호반 데크 및 산책로',
+        tip: '호수를 한 바퀴 크게 감싸 도는 궤적이 그림처럼 예쁘게 그려지는 코스입니다.',
+        coordKey: 'ilwol_lake'
+      },
+      // 해외 여행지
+      {
+        id: 'c_vientiane',
+        category: 'global',
+        region: '라오스 · 비엔티안',
+        name: '메콩강변 공원 ~ 빠뚜사이 아침 루프',
+        distance: 6.8,
+        difficulty: '초급 · 평탄 도심/강변',
+        bestTime: '이른 아침 06:00~07:30 (기온 상승 전)',
+        surface: '강변 산책로 & 넓은 가로수길',
+        tip: '한낮엔 기온과 습도가 높으므로 해 뜨기 직전 메콩강변을 따라 가볍게 조깅하는 것을 추천합니다.',
+        coordKey: 'vientiane'
+      },
+      {
+        id: 'c_nhatrang',
+        category: 'global',
+        region: '베트남 · 나트랑 깜란',
+        name: '나트랑 깜란 해변 코스트 라인',
+        distance: 6.0,
+        difficulty: '초급 · 해안 직선',
+        bestTime: '일출 05:45~07:00',
+        surface: '해변 인접 리조트 산책로',
+        tip: '바다 수평선에서 떠오르는 일출을 보며 왕복하기 좋고 수분 보충을 꼭 챙기세요.',
+        coordKey: 'nhatrang'
+      },
+      {
+        id: 'c_tokyo',
+        category: 'global',
+        region: '일본 · 도쿄 치요다구',
+        name: '도쿄 황거 외곽 순환 코스 (1바퀴)',
+        distance: 5.0,
+        difficulty: '초급 · 러너 성지',
+        bestTime: '오전 07:00~09:00 / 평일 저녁',
+        surface: '신호등 없는 넓은 보도블록',
+        tip: '전 세계 러너들이 반시계 방향으로 함께 달리는 5km 표준 순환 루트입니다.',
+        coordKey: 'ilwol_lake'
+      }
+    ];
+
+    const WEATHER_PRESETS = {
+      fog: {
+        icon: '🌫️',
+        temp: -1,
+        label: '새벽 물안개',
+        feels: '체감 -4°C · 새벽 물안개',
+        meta: '바람 2.1m/s (북서) · 습도 68% · 미세먼지 좋음',
+        advice: "영하권 새벽 물안개 러닝: 얇은 방풍 재킷과 방한 장갑 착용을 권장합니다. 초반 1km는 7'20\"/km 안팎으로 천천히 워밍업하세요."
+      },
+      clear: {
+        icon: '☀️',
+        temp: 8,
+        label: '맑음',
+        feels: '체감 7°C · 맑고 쾌청',
+        meta: '바람 1.4m/s (남동) · 습도 45% · 시야 탁 트임',
+        advice: "달리기 최적의 쾌청한 날씨입니다! 긴팔 기능성 티셔츠에 가벼운 바람막이면 충분하며 목표 페이스(6'45\"~7'00\"/km) 유지에 좋습니다."
+      },
+      cold: {
+        icon: '❄️',
+        temp: -4,
+        label: '영하 한파',
+        feels: '체감 -8°C · 맑고 매서운 추위',
+        meta: '바람 3.5m/s (북풍) · 습도 38% · 노면 결빙 주의',
+        advice: "체감온도가 낮으니 넥워머·비니·장갑으로 체온 손실을 막고, 다리 그늘진 구간의 서리·결빙을 확인하며 보폭을 좁혀 달리세요."
+      },
+      rain: {
+        icon: '🌧️',
+        temp: 3,
+        label: '겨울 보슬비',
+        feels: '체감 0°C · 차가운 보슬비',
+        meta: '바람 2.8m/s (동풍) · 습도 88% · 방수 캡 권장',
+        advice: "가랑비가 내릴 땐 챙이 있는 러닝 캡과 발수 재킷을 착용하고, 젖은 데크 구간에서 미끄러지지 않도록 접지력에 신경 쓰세요."
+      }
+    };
+
+    let runs = [];
+    let monthlyGoal = 160;
+    let currentWeatherKey = 'fog';
+    let selectedRunId = 'run_1';
+    let studioMode = 'route'; // 'route' | 'selfie'
+    let currentArtStyle = 'mist';
+    let currentScenePreset = 'dawn_lake';
+    let currentCaptionTone = 'clean';
+    let userAvatarDataUrl = null;
+    let userAvatarImg = null;
+
+    // =========================================================================
+    // 2. 유틸리티 함수 (페이스 계산, 토스트, localStorage)
+    // =========================================================================
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const inner = document.getElementById('toastInner');
+      inner.textContent = msg;
+      box.classList.remove('opacity-0', '-translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', '-translate-y-2');
+      }, 2600);
+    }
+
+    function formatPace(distanceKm, durationSec) {
+      if (!distanceKm || distanceKm <= 0) return "0'00\"/km";
+      const paceSec = Math.round(durationSec / distanceKm);
+      const m = Math.floor(paceSec / 60);
+      const s = paceSec % 60;
+      return `${m}'${String(s).padStart(2, '0')}"/km`;
+    }
+
+    function formatDuration(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}시간 ${m}분 ${String(s).padStart(2, '0')}초`;
+      return `${m}분 ${String(s).padStart(2, '0')}초`;
+    }
+
+    function loadState() {
+      try {
+        const rawRuns = localStorage.getItem(STORAGE_KEY_RUNS);
+        runs = rawRuns ? JSON.parse(rawRuns) : JSON.parse(JSON.stringify(DEFAULT_RUNS));
+        if (!Array.isArray(runs) || runs.length === 0) {
+          runs = JSON.parse(JSON.stringify(DEFAULT_RUNS));
+        }
+      } catch (e) {
+        runs = JSON.parse(JSON.stringify(DEFAULT_RUNS));
+      }
+
+      const savedGoal = parseFloat(localStorage.getItem(STORAGE_KEY_GOAL));
+      if (!isNaN(savedGoal) && savedGoal > 0) {
+        monthlyGoal = savedGoal;
+      }
+
+      const savedAvatar = localStorage.getItem(STORAGE_KEY_AVATAR);
+      if (savedAvatar) {
+        userAvatarDataUrl = savedAvatar;
+        loadAvatarImage(savedAvatar);
+      }
+
+      selectedRunId = runs[0].id;
+    }
+
+    function saveRuns() {
+      try {
+        localStorage.setItem(STORAGE_KEY_RUNS, JSON.stringify(runs));
+      } catch (e) {
+        showToast('저장 공간이 부족하여 일부 캐시를 정리했습니다.');
+      }
+    }
+
+    function loadAvatarImage(dataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        userAvatarImg = img;
+        updateAvatarThumb();
+        if (studioMode === 'selfie') renderStudioCanvas();
+      };
+      img.src = dataUrl;
+    }
+
+    function updateAvatarThumb() {
+      const wrap = document.getElementById('avatarThumbWrap');
+      if (userAvatarDataUrl) {
+        wrap.innerHTML = `<img src="${userAvatarDataUrl}" alt="프로필" class="w-full h-full object-cover" />`;
+      } else {
+        wrap.innerHTML = '🏃‍♂️';
+      }
+    }
+
+    // =========================================================================
+    // 3. 네비게이션 및 홈/날씨/월간목표 UI 갱신
+    // =========================================================================
+    function switchTab(tabName) {
+      ['home', 'studio', 'courses', 'history'].forEach((t) => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (t === tabName) sec.classList.remove('hidden');
+        else sec.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === tabName;
+        if (active) {
+          btn.classList.add('text-emerald-700', 'bg-emerald-50', 'font-extrabold');
+          btn.classList.remove('text-slate-500', 'font-semibold');
+        } else {
+          btn.classList.remove('text-emerald-700', 'bg-emerald-50', 'font-extrabold');
+          btn.classList.add('text-slate-500', 'font-semibold');
+        }
+      });
+
+      document.getElementById('mainScroll').scrollTop = 0;
+
+      if (tabName === 'studio') {
+        populateStudioSelect();
+        renderStudioCanvas();
+        updateSnsCaption();
+      } else if (tabName === 'history') {
+        renderHistoryList();
+      }
+    }
+
+    function setWeatherPreset(key) {
+      currentWeatherKey = key;
+      const w = WEATHER_PRESETS[key];
+      document.getElementById('topWeatherIcon').textContent = w.icon;
+      document.getElementById('topWeatherTemp').textContent = `${w.temp}°C`;
+      document.getElementById('weatherMainTemp').textContent = `${w.temp}°C`;
+      document.getElementById('weatherFeelsLike').textContent = w.feels;
+      document.getElementById('weatherMetaLine').textContent = w.meta;
+      document.getElementById('weatherBigEmoji').textContent = w.icon;
+      document.getElementById('weatherAdviceText').textContent = w.advice;
+
+      document.querySelectorAll('.weather-btn').forEach((btn) => {
+        if (btn.dataset.w === key) {
+          btn.classList.add('bg-emerald-400', 'text-slate-950');
+          btn.classList.remove('bg-white/10', 'text-white');
+        } else {
+          btn.classList.remove('bg-emerald-400', 'text-slate-950');
+          btn.classList.add('bg-white/10', 'text-white');
+        }
+      });
+    }
+
+    function toggleGoalEditor() {
+      const box = document.getElementById('goalEditorBox');
+      document.getElementById('goalInput').value = monthlyGoal;
+      box.classList.toggle('hidden');
+    }
+
+    function saveMonthlyGoal() {
+      const val = parseFloat(document.getElementById('goalInput').value);
+      if (isNaN(val) || val < 5) {
+        showToast('목표 거리를 5km 이상으로 입력해 주세요.');
+        return;
+      }
+      monthlyGoal = val;
+      localStorage.setItem(STORAGE_KEY_GOAL, String(monthlyGoal));
+      document.getElementById('goalEditorBox').classList.add('hidden');
+      refreshDashboardStats();
+      showToast(`월간 러닝 목표가 ${monthlyGoal}km로 저장되었습니다.`);
+    }
+
+    function refreshDashboardStats() {
+      const totalKm = runs.reduce((acc, r) => acc + Number(r.distanceKm || 0), 0);
+      const totalSec = runs.reduce((acc, r) => acc + Number(r.durationSec || 0), 0);
+      const maxKm = runs.reduce((m, r) => Math.max(m, Number(r.distanceKm || 0)), 0);
+      const pct = Math.min(100, (totalKm / monthlyGoal) * 100);
+      const remain = Math.max(0, monthlyGoal - totalKm);
+
+      document.getElementById('monthlyTotalKm').textContent = totalKm.toFixed(1);
+      document.getElementById('monthlyGoalKm').textContent = monthlyGoal;
+      document.getElementById('monthlyPercentText').textContent = `${pct.toFixed(1)}%`;
+      document.getElementById('monthlyProgressBar').style.width = `${pct}%`;
+      document.getElementById('monthlyAvgPace').textContent = formatPace(totalKm, totalSec);
+
+      document.getElementById('statRunCount').textContent = `${runs.length}회`;
+      document.getElementById('statRemainKm').textContent = `${remain.toFixed(1)}km`;
+      document.getElementById('statMaxKm').textContent = `${maxKm.toFixed(1)}km`;
+    }
+
+    // =========================================================================
+    // 4. 스마트워치 GPX/TCX 파일 파싱 & 샘플/수동 기록 추가
+    // =========================================================================
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371.0;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function handleWatchFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const xmlText = e.target.result;
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(xmlText, 'text/xml');
+
+          let coords = [];
+          let times = [];
+
+          // GPX <trkpt lat="" lon="">
+          const trkpts = doc.querySelectorAll('trkpt');
+          if (trkpts.length > 0) {
+            trkpts.forEach((pt) => {
+              const lat = parseFloat(pt.getAttribute('lat'));
+              const lon = parseFloat(pt.getAttribute('lon'));
+              if (!isNaN(lat) && !isNaN(lon)) {
+                coords.push([lat, lon]);
+                const tNode = pt.querySelector('time');
+                if (tNode && tNode.textContent) {
+                  const ts = Date.parse(tNode.textContent.trim());
+                  if (!isNaN(ts)) times.push(ts);
+                }
+              }
+            });
+          } else {
+            // TCX <Trackpoint><Position><LatitudeDegrees>...
+            const tcxPts = doc.querySelectorAll('Trackpoint');
+            tcxPts.forEach((tp) => {
+              const latEl = tp.querySelector('LatitudeDegrees');
+              const lonEl = tp.querySelector('LongitudeDegrees');
+              if (latEl && lonEl) {
+                const lat = parseFloat(latEl.textContent);
+                const lon = parseFloat(lonEl.textContent);
+                if (!isNaN(lat) && !isNaN(lon)) {
+                  coords.push([lat, lon]);
+                  const tEl = tp.querySelector('Time');
+                  if (tEl && tEl.textContent) {
+                    const ts = Date.parse(tEl.textContent.trim());
+                    if (!isNaN(ts)) times.push(ts);
+                  }
+                }
+              }
+            });
+          }
+
+          if (coords.length < 2) {
+            showToast('파일에서 유효한 GPS 트랙 좌표를 찾지 못했습니다.');
+            return;
+          }
+
+          let distKm = 0;
+          for (let i = 1; i < coords.length; i++) {
+            distKm += haversineKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]);
+          }
+          distKm = Math.max(0.5, Number(distKm.toFixed(2)));
+
+          let durationSec = Math.round(distKm * 415); // 기본 약 6'55"/km
+          if (times.length >= 2) {
+            const diffSec = Math.round((times[times.length - 1] - times[0]) / 1000);
+            if (diffSec > 30) durationSec = diffSec;
+          }
+
+          const w = WEATHER_PRESETS[currentWeatherKey];
+          const cleanName = file.name.replace(/\.(gpx|tcx|xml)$/i, '');
+          const newRun = {
+            id: 'run_' + Date.now(),
+            date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+            course: `워치 연동 · ${cleanName}`,
+            distanceKm: distKm,
+            durationSec,
+            weatherIcon: w.icon,
+            weatherLabel: `${w.label} · ${w.temp}°C`,
+            tempC: w.temp,
+            scenePreset: currentWeatherKey === 'rain' ? 'winter_rain' : currentWeatherKey === 'clear' ? 'sunny_riverside' : 'dawn_lake',
+            artStyle: 'watercolor',
+            coords
+          };
+
+          runs.unshift(newRun);
+          selectedRunId = newRun.id;
+          saveRuns();
+          refreshDashboardStats();
+          showToast(`워치 궤적(${coords.length}포인트, ${distKm}km) 불러오기 완료!`);
+          switchTab('studio');
+        } catch (err) {
+          showToast('GPX/TCX 파일 해석 중 오류가 발생했습니다.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function loadSampleWatchRun(presetKey) {
+      const map = {
+        seohocheon: {
+          course: '수원 서호천 수변길 왕복 (워치 동기화)',
+          distanceKm: 7.2,
+          durationSec: 2966,
+          coords: SAMPLE_COORDS.seohocheon,
+          artStyle: 'neon',
+          scenePreset: 'winter_rain'
+        },
+        seoho_park: {
+          course: '서호호수공원 순환 2바퀴 (워치 동기화)',
+          distanceKm: 5.4,
+          durationSec: 2203,
+          coords: SAMPLE_COORDS.seoho_park,
+          artStyle: 'watercolor',
+          scenePreset: 'sunny_riverside'
+        },
+        ilwol_lake: {
+          course: '수원 일월호수 새벽 2바퀴 (워치 동기화)',
+          distanceKm: 6.1,
+          durationSec: 2586,
+          coords: SAMPLE_COORDS.ilwol_lake,
+          artStyle: 'mist',
+          scenePreset: 'dawn_lake'
+        }
+      };
+      const item = map[presetKey];
+      const w = WEATHER_PRESETS[currentWeatherKey];
+      const newRun = {
+        id: 'run_' + Date.now(),
+        date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        course: item.course,
+        distanceKm: item.distanceKm,
+        durationSec: item.durationSec,
+        weatherIcon: w.icon,
+        weatherLabel: `${w.label} · ${w.temp}°C`,
+        tempC: w.temp,
+        scenePreset: item.scenePreset,
+        artStyle: item.artStyle,
+        coords: item.coords
+      };
+      runs.unshift(newRun);
+      selectedRunId = newRun.id;
+      saveRuns();
+      refreshDashboardStats();
+      showToast(`'${item.course}' 워치 기록을 불러왔습니다.`);
+      switchTab('studio');
+    }
+
+    function addManualRun() {
+      const course = document.getElementById('manualCourseInput').value.trim() || '수원 호수공원 러닝';
+      const dist = parseFloat(document.getElementById('manualDistInput').value);
+      const mins = parseInt(document.getElementById('manualMinInput').value, 10) || 0;
+      const secs = parseInt(document.getElementById('manualSecInput').value, 10) || 0;
+
+      if (isNaN(dist) || dist <= 0) {
+        showToast('달린 거리(km)를 입력해 주세요.');
+        return;
+      }
+      const totalSec = mins * 60 + secs;
+      if (totalSec <= 0) {
+        showToast('소요 시간(분/초)을 입력해 주세요.');
+        return;
+      }
+
+      // 코스명 키워드에 따라 어울리는 기본 궤적 모양 자동 매칭
+      let baseCoords = SAMPLE_COORDS.seoho_park;
+      if (course.includes('서호천') || course.includes('하천') || course.includes('한강')) {
+        baseCoords = SAMPLE_COORDS.seohocheon;
+      } else if (course.includes('일월') || course.includes('호수')) {
+        baseCoords = SAMPLE_COORDS.ilwol_lake;
+      }
+
+      const w = WEATHER_PRESETS[currentWeatherKey];
+      const newRun = {
+        id: 'run_' + Date.now(),
+        date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        course,
+        distanceKm: Number(dist.toFixed(2)),
+        durationSec: totalSec,
+        weatherIcon: w.icon,
+        weatherLabel: `${w.label} · ${w.temp}°C`,
+        tempC: w.temp,
+        scenePreset: currentWeatherKey === 'rain' ? 'winter_rain' : currentWeatherKey === 'clear' ? 'sunny_riverside' : 'dawn_lake',
+        artStyle: 'poster',
+        coords: baseCoords
+      };
+
+      runs.unshift(newRun);
+      selectedRunId = newRun.id;
+      saveRuns();
+      refreshDashboardStats();
+
+      document.getElementById('manualCourseInput').value = '';
+      document.getElementById('manualDistInput').value = '';
+      document.getElementById('manualMinInput').value = '';
+      document.getElementById('manualSecInput').value = '';
+
+      showToast('러닝 기록이 저장되었습니다. 궤적 스튜디오로 이동합니다!');
+      switchTab('studio');
+    }
+
+    // =========================================================================
+    // 5. 궤적 아트워크 & AI 러너 SNS 인증샷 캔버스 렌더링 엔진
+    // =========================================================================
+    function getSelectedRun() {
+      return runs.find((r) => r.id === selectedRunId) || runs[0];
+    }
+
+    function populateStudioSelect() {
+      const sel = document.getElementById('studioRunSelect');
+      sel.innerHTML = runs
+        .map((r) => {
+          const pace = formatPace(r.distanceKm, r.durationSec);
+          return `<option value="${r.id}" ${r.id === selectedRunId ? 'selected' : ''}>${r.date.slice(5)} · ${r.course} (${r.distanceKm}km · ${pace})</option>`;
+        })
+        .join('');
+
+      const run = getSelectedRun();
+      if (run) {
+        currentArtStyle = run.artStyle || 'watercolor';
+        currentScenePreset = run.scenePreset || 'dawn_lake';
+        syncStudioButtons();
+      }
+    }
+
+    function onStudioRunChange() {
+      selectedRunId = document.getElementById('studioRunSelect').value;
+      const run = getSelectedRun();
+      if (run) {
+        currentArtStyle = run.artStyle || 'watercolor';
+        currentScenePreset = run.scenePreset || 'dawn_lake';
+        syncStudioButtons();
+      }
+      renderStudioCanvas();
+      updateSnsCaption();
+    }
+
+    function setStudioMode(mode) {
+      studioMode = mode;
+      const btnRoute = document.getElementById('modeBtnRoute');
+      const btnSelfie = document.getElementById('modeBtnSelfie');
+      const routeCtrl = document.getElementById('routeStyleControls');
+      const selfieCtrl = document.getElementById('selfieStyleControls');
+
+      if (mode === 'route') {
+        btnRoute.className = 'py-2 rounded-xl text-xs font-extrabold bg-[#102033] text-white shadow transition';
+        btnSelfie.className = 'py-2 rounded-xl text-xs font-extrabold text-slate-700 transition';
+        routeCtrl.classList.remove('hidden');
+        selfieCtrl.classList.add('hidden');
+      } else {
+        btnSelfie.className = 'py-2 rounded-xl text-xs font-extrabold bg-[#102033] text-white shadow transition';
+        btnRoute.className = 'py-2 rounded-xl text-xs font-extrabold text-slate-700 transition';
+        selfieCtrl.classList.remove('hidden');
+        routeCtrl.classList.add('hidden');
+      }
+      renderStudioCanvas();
+    }
+
+    function setArtStyle(styleKey) {
+      currentArtStyle = styleKey;
+      const run = getSelectedRun();
+      if (run) {
+        run.artStyle = styleKey;
+        saveRuns();
+      }
+      syncStudioButtons();
+      renderStudioCanvas();
+    }
+
+    function setScenePreset(sceneKey) {
+      currentScenePreset = sceneKey;
+      const run = getSelectedRun();
+      if (run) {
+        run.scenePreset = sceneKey;
+        saveRuns();
+      }
+      syncStudioButtons();
+      renderStudioCanvas();
+    }
+
+    function syncStudioButtons() {
+      document.querySelectorAll('.art-style-btn').forEach((btn) => {
+        if (btn.dataset.style === currentArtStyle) {
+          btn.className = 'art-style-btn py-2 px-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white text-left shadow-sm';
+        } else {
+          btn.className = 'art-style-btn py-2 px-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 text-left';
+        }
+      });
+
+      document.querySelectorAll('.scene-btn').forEach((btn) => {
+        if (btn.dataset.scene === currentScenePreset) {
+          btn.className = 'scene-btn py-2 px-2 rounded-xl text-[11px] font-bold bg-emerald-600 text-white shadow-sm';
+        } else {
+          btn.className = 'scene-btn py-2 px-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700';
+        }
+      });
+    }
+
+    function handleAvatarUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        // 캔버스 저장 용량 절약을 위해 240x240으로 리사이징
+        const tmpImg = new Image();
+        tmpImg.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = 240;
+          c.height = 240;
+          const cx = c.getContext('2d');
+          const minSide = Math.min(tmpImg.width, tmpImg.height);
+          const sx = (tmpImg.width - minSide) / 2;
+          const sy = (tmpImg.height - minSide) / 2;
+          cx.drawImage(tmpImg, sx, sy, minSide, minSide, 0, 0, 240, 240);
+          const resizedUrl = c.toDataURL('image/jpeg', 0.85);
+          userAvatarDataUrl = resizedUrl;
+          localStorage.setItem(STORAGE_KEY_AVATAR, resizedUrl);
+          loadAvatarImage(resizedUrl);
+          showToast('내 러너 프로필 사진이 등록되었습니다!');
+        };
+        tmpImg.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetAvatarPhoto() {
+      userAvatarDataUrl = null;
+      userAvatarImg = null;
+      localStorage.removeItem(STORAGE_KEY_AVATAR);
+      updateAvatarThumb();
+      renderStudioCanvas();
+      showToast('기본 러너 일러스트 캐릭터로 전환되었습니다.');
+    }
+
+    // GPS 좌표 배열을 캔버스 지정 사각형 영역 내 부드러운 픽셀 좌표로 정규화
+    function projectCoordsToBox(coords, boxX, boxY, boxW, boxH) {
+      if (!coords || coords.length === 0) return [];
+      let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+      coords.forEach(([lat, lon]) => {
+        if (lat < minLat) minLat = lat;
+        if (lat > maxLat) maxLat = lat;
+        if (lon < minLon) minLon = lon;
+        if (lon > maxLon) maxLon = lon;
+      });
+      const spanLat = Math.max(0.0015, maxLat - minLat);
+      const spanLon = Math.max(0.0015, maxLon - minLon);
+      const scale = Math.min(boxW / spanLon, boxH / spanLat);
+      const offsetX = boxX + (boxW - spanLon * scale) / 2;
+      const offsetY = boxY + (boxH - spanLat * scale) / 2;
+
+      return coords.map(([lat, lon]) => [
+        offsetX + (lon - minLon) * scale,
+        offsetY + (maxLat - lat) * scale
+      ]);
+    }
+
+    function drawSmoothPolyline(ctx, pts) {
+      if (pts.length < 2) return;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const xc = (pts[i][0] + pts[i + 1][0]) / 2;
+        const yc = (pts[i][1] + pts[i + 1][1]) / 2;
+        ctx.quadraticCurveTo(pts[i][0], pts[i][1], xc, yc);
+      }
+      const last = pts[pts.length - 1];
+      ctx.lineTo(last[0], last[1]);
+    }
+
+    function renderStudioCanvas() {
+      const canvas = document.getElementById('artCanvas');
+      if (!canvas) return;
+      const W = 720;
+      const H = 900;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      const run = getSelectedRun();
+      if (!run) return;
+
+      if (studioMode === 'route') {
+        renderRouteArtwork(ctx, W, H, run, currentArtStyle);
+      } else {
+        renderRunnerSelfieCard(ctx, W, H, run, currentScenePreset);
+      }
+    }
+
+    // [모드 1] 궤적 기반 일러스트 4종 렌더링
+    function renderRouteArtwork(ctx, W, H, run, style) {
+      const paceStr = formatPace(run.distanceKm, run.durationSec);
+      const pts = projectCoordsToBox(run.coords, 110, 175, W - 220, H - 410);
+
+      if (style === 'watercolor') {
+        // ① 수채화 호수 일러스트
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, '#fdfbf7');
+        bgGrad.addColorStop(0.55, '#eef6f5');
+        bgGrad.addColorStop(1, '#dceee9');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // 수채화 번짐 원형 터치
+        const blobs = [
+          { x: 220, y: 340, r: 210, c: 'rgba(56, 178, 172, 0.14)' },
+          { x: 510, y: 420, r: 230, c: 'rgba(129, 230, 217, 0.18)' },
+          { x: 360, y: 520, r: 250, c: 'rgba(49, 151, 149, 0.11)' },
+          { x: 520, y: 210, r: 140, c: 'rgba(246, 173, 85, 0.12)' }
+        ];
+        blobs.forEach((b) => {
+          const g = ctx.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.r);
+          g.addColorStop(0, b.c);
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 잔잔한 호수 물결 & 갈대 실루엣
+        ctx.strokeStyle = 'rgba(44, 122, 123, 0.18)';
+        ctx.lineWidth = 2;
+        for (let wy = 560; wy <= 660; wy += 24) {
+          ctx.beginPath();
+          for (let wx = 70; wx <= W - 70; wx += 12) {
+            const dy = Math.sin(wx * 0.03 + wy) * 4;
+            if (wx === 70) ctx.moveTo(wx, wy + dy);
+            else ctx.lineTo(wx, wy + dy);
+          }
+          ctx.stroke();
+        }
+
+        // 갈대 줄기
+        ctx.strokeStyle = 'rgba(113, 128, 150, 0.35)';
+        ctx.lineWidth = 3;
+        [95, 115, 605, 625].forEach((rx, idx) => {
+          ctx.beginPath();
+          ctx.moveTo(rx, 675);
+          ctx.quadraticCurveTo(rx + (idx % 2 === 0 ? 14 : -14), 600, rx + (idx % 2 === 0 ? 22 : -22), 545);
+          ctx.stroke();
+        });
+
+        // 궤적 그림 브러시 스트로크
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(13, 148, 136, 0.25)';
+        ctx.lineWidth = 24;
+        drawSmoothPolyline(ctx, pts);
+        ctx.stroke();
+
+        const lineGrad = ctx.createLinearGradient(120, 200, W - 120, 620);
+        lineGrad.addColorStop(0, '#0f766e');
+        lineGrad.addColorStop(0.5, '#059669');
+        lineGrad.addColorStop(1, '#d97706');
+        ctx.strokeStyle = lineGrad;
+        ctx.lineWidth = 9;
+        drawSmoothPolyline(ctx, pts);
+        ctx.stroke();
+        ctx.restore();
+
+        drawRouteEndpoints(ctx, pts, '#0f766e', '#d97706');
+        drawPosterFooter(ctx, W, H, run, paceStr, '#134e4a', '#475569', 'WATERCOLOR LAKE TRAIL');
+
+      } else if (style === 'neon') {
+        // ② 네온 야경 트레일
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, '#060b19');
+        bgGrad.addColorStop(0.6, '#0f172a');
+        bgGrad.addColorStop(1, '#1e1b4b');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // 밤하늘 별빛 & 도심 실루엣
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        for (let i = 0; i < 42; i++) {
+          const sx = ((i * 173) % (W - 80)) + 40;
+          const sy = ((i * 97) % 420) + 40;
+          ctx.beginPath();
+          ctx.arc(sx, sy, (i % 3) * 0.8 + 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 하단 스카이라인 실루엣
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        const buildings = [
+          [40, 560, 65, 130], [115, 520, 55, 170], [180, 580, 80, 110],
+          [470, 540, 70, 150], [550, 505, 60, 185], [620, 565, 65, 125]
+        ];
+        buildings.forEach(([bx, by, bw, bh]) => ctx.fillRect(bx, by, bw, bh));
+
+        // 네온 발광 궤적 (구간별 속도 컬러 그라데이션)
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = '#10b981';
+        ctx.shadowBlur = 28;
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
+        ctx.lineWidth = 18;
+        drawSmoothPolyline(ctx, pts);
+        ctx.stroke();
+
+        const neonGrad = ctx.createLinearGradient(100, 180, W - 100, 600);
+        neonGrad.addColorStop(0, '#38bdf8');
+        neonGrad.addColorStop(0.5, '#34d399');
+        neonGrad.addColorStop(1, '#f472b6');
+        ctx.shadowColor = '#34d399';
+        ctx.shadowBlur = 14;
+        ctx.strokeStyle = neonGrad;
+        ctx.lineWidth = 7;
+        drawSmoothPolyline(ctx, pts);
+        ctx.stroke();
+        ctx.restore();
+
+        drawRouteEndpoints(ctx, pts, '#38bdf8', '#f472b6');
+        drawPosterFooter(ctx, W, H, run, paceStr, '#f8fafc', '#94a3b8', 'NIGHT NEON PACE TRAIL');
+
+      } else if (style === 'poster') {
+        // ③ 미니멀 엽서 포스터
+        ctx.fillStyle = '#f4f1ea';
+        ctx.fillRect(0, 0, W, H);
+
+        // 엽서 프레임 테두리
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(36, 36, W - 72, H - 72);
+
+        // 은은한 등고선 원형 배경
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.08)';
+        ctx.lineWidth = 2;
+        for (let r = 90; r <= 300; r += 45) {
+          ctx.beginPath();
+          ctx.ellipse(W / 2, 415, r * 1.15, r * 0.85, 0.2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // 선명한 잉크 궤적
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#102033';
+        ctx.lineWidth = 11;
+        drawSmoothPolyline(ctx, pts);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 3.5;
+        drawSmoothPolyline(ctx, pts);
+        ctx.stroke();
+        ctx.restore();
+
+        drawRouteEndpoints(ctx, pts, '#102033', '#059669');
+        drawPosterFooter(ctx, W, H, run, paceStr, '#0f172a', '#475569', 'MINIMAL RUN ARCHIVE');
+
+      } else {
+        // ④ 새벽 물안개 풍경화
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, '#cbd5e1');
+        sky.addColorStop(0.35, '#e2e8f0');
+        sky.addColorStop(0.62, '#fde68a');
+        sky.addColorStop(1, '#94a3b8');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // 원경 산세 실루엣
+        ctx.fillStyle = 'rgba(71, 85, 105, 0.25)';
+        ctx.beginPath();
+        ctx.moveTo(0, 460);
+        ctx.quadraticCurveTo(190, 350, 380, 430);
+        ctx.quadraticCurveTo(550, 360, W, 440);
+        ctx.lineTo(W, 660);
+        ctx.lineTo(0, 660);
+        ctx.closePath();
+        ctx.fill();
+
+        // 물안개 레이어
+        const mistGrad = ctx.createLinearGradient(0, 420, 0, 640);
+        mistGrad.addColorStop(0, 'rgba(255,255,255,0.05)');
+        mistGrad.addColorStop(0.5, 'rgba(255,255,255,0.68)');
+        mistGrad.addColorStop(1, 'rgba(241,245,249,0.92)');
+        ctx.fillStyle = mistGrad;
+        ctx.fillRect(0, 420, W, 240);
+
+        // 철새 3마리 V자 실루엣
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+        ctx.lineWidth = 2.5;
+        [[490, 230], [525, 215], [555, 240]].forEach(([bx, by]) => {
+          ctx.beginPath();
+          ctx.moveTo(bx - 12, by + 4);
+          ctx.quadraticCurveTo(bx - 5, by - 5, bx, by + 2);
+          ctx.quadraticCurveTo(bx + 5, by - 5, bx + 12, by + 4);
+          ctx.stroke();
+        });
+
+        // 궤적 라인
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 15;
+        drawSmoothPolyline(ctx, pts);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#0f766e';
+        ctx.lineWidth = 7;
+        drawSmoothPolyline(ctx, pts);
+        ctx.stroke();
+        ctx.restore();
+
+        drawRouteEndpoints(ctx, pts, '#0f766e', '#b45309');
+        drawPosterFooter(ctx, W, H, run, paceStr, '#0f172a', '#334155', 'MORNING MIST EDITION');
+      }
+    }
+
+    function drawRouteEndpoints(ctx, pts, startColor, endColor) {
+      if (!pts || pts.length === 0) return;
+      const [sx, sy] = pts[0];
+      const [ex, ey] = pts[pts.length - 1];
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = startColor;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex, ey, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = endColor;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawPosterFooter(ctx, W, H, run, paceStr, mainTextCol, subTextCol, tagLabel) {
+      // 상단 헤더 타이틀
+      ctx.fillStyle = subTextCol;
+      ctx.font = '700 20px Inter, sans-serif';
+      ctx.fillText(tagLabel, 58, 92);
+
+      ctx.fillStyle = mainTextCol;
+      ctx.font = '800 32px "Noto Sans KR", sans-serif';
+      const title = run.course.length > 19 ? run.course.slice(0, 19) + '…' : run.course;
+      ctx.fillText(title, 58, 134);
+
+      // 하단 3단 기록 카드
+      const yBase = H - 175;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(58, yBase - 25);
+      ctx.lineTo(W - 58, yBase - 25);
+      ctx.stroke();
+
+      const cols = [
+        { label: 'DISTANCE', val: `${run.distanceKm} km` },
+        { label: 'AVG PACE', val: paceStr },
+        { label: 'CONDITION', val: `${run.weatherIcon} ${run.tempC}°C` }
+      ];
+      cols.forEach((c, idx) => {
+        const cx = 58 + idx * 212;
+        ctx.fillStyle = subTextCol;
+        ctx.font = '700 17px Inter, sans-serif';
+        ctx.fillText(c.label, cx, yBase + 8);
+
+        ctx.fillStyle = mainTextCol;
+        ctx.font = '800 30px "Noto Sans KR", Inter, sans-serif';
+        ctx.fillText(c.val, cx, yBase + 48);
+      });
+
+      ctx.fillStyle = subTextCol;
+      ctx.font = '500 18px "Noto Sans KR", sans-serif';
+      ctx.fillText(`${run.date}  ·  RunArt Studio`, 58, H - 62);
+    }
+
+    // [모드 2] 카메라 없이 SNS 인증샷 (AI 러너 아바타 + 시간대/날씨 현장 풍경 + 미니 궤적 배지)
+    function renderRunnerSelfieCard(ctx, W, H, run, sceneKey) {
+      const paceStr = formatPace(run.distanceKm, run.durationSec);
+
+      // 1. 현장 시간대·날씨 배경 풍경 렌더링
+      if (sceneKey === 'dawn_lake') {
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, '#334155');
+        sky.addColorStop(0.32, '#94a3b8');
+        sky.addColorStop(0.55, '#fde68a');
+        sky.addColorStop(0.75, '#cbd5e1');
+        sky.addColorStop(1, '#1e293b');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // 새벽 태양 빛 번짐
+        const sun = ctx.createRadialGradient(520, 330, 10, 520, 330, 220);
+        sun.addColorStop(0, 'rgba(254, 243, 199, 0.95)');
+        sun.addColorStop(1, 'rgba(254, 243, 199, 0)');
+        ctx.fillStyle = sun;
+        ctx.fillRect(0, 100, W, 450);
+
+        // 호수 수면 & 물안개
+        ctx.fillStyle = 'rgba(71, 85, 105, 0.45)';
+        ctx.fillRect(0, 440, W, 210);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+        ctx.fillRect(0, 420, W, 95);
+
+        // 철새 실루엣
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
+        ctx.lineWidth = 3;
+        [[460, 220], [505, 200], [545, 230], [585, 210]].forEach(([bx, by]) => {
+          ctx.beginPath();
+          ctx.moveTo(bx - 14, by + 5);
+          ctx.quadraticCurveTo(bx - 6, by - 6, bx, by + 2);
+          ctx.quadraticCurveTo(bx + 6, by - 6, bx + 14, by + 5);
+          ctx.stroke();
+        });
+      } else if (sceneKey === 'winter_rain') {
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, '#090d16');
+        sky.addColorStop(0.5, '#1e293b');
+        sky.addColorStop(1, '#0f172a');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // 수변 가로등 불빛 반사
+        [150, 370, 590].forEach((lx) => {
+          const glow = ctx.createRadialGradient(lx, 310, 5, lx, 310, 120);
+          glow.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+          glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(lx, 310, 120, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 빗줄기 이펙트
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 65; i++) {
+          const rx = (i * 89) % W;
+          const ry = (i * 137) % 680;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 10, ry + 34);
+          ctx.stroke();
+        }
+      } else {
+        // 맑은 낮 수변길
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, '#0284c7');
+        sky.addColorStop(0.48, '#bae6fd');
+        sky.addColorStop(0.72, '#a7f3d0');
+        sky.addColorStop(1, '#065f46');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // 뭉게구름
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        [[180, 190, 55], [230, 180, 70], [285, 195, 50], [500, 230, 60], [555, 225, 48]].forEach(([cx, cy, cr]) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // 2. 원근감 있는 러닝 트랙 바닥
+      ctx.fillStyle = sceneKey === 'winter_rain' ? '#1e293b' : '#334155';
+      ctx.beginPath();
+      ctx.moveTo(0, 650);
+      ctx.lineTo(W, 650);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // 트랙 중앙 점선
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 5;
+      ctx.setLineDash([24, 20]);
+      ctx.beginPath();
+      ctx.moveTo(W / 2, 655);
+      ctx.lineTo(W / 2, H);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 3. 달리는 러너 아바타 합성 (중앙 전경)
+      const runnerX = 250;
+      const runnerY = 470;
+      drawStylizedRunner(ctx, runnerX, runnerY, run.tempC <= 2, userAvatarImg);
+
+      // 4. 우측 상단 미니 GPS 궤적 배지
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      roundRectPath(ctx, W - 215, 48, 165, 165, 28);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.6)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      const miniPts = projectCoordsToBox(run.coords, W - 192, 68, 120, 105);
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 5.5;
+      drawSmoothPolyline(ctx, miniPts);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 15px Inter, sans-serif';
+      ctx.fillText('GPS TRACK', W - 178, 198);
+
+      // 5. 하단 반투명 SNS 인증 오버레이 배너
+      ctx.fillStyle = 'rgba(10, 18, 32, 0.84)';
+      roundRectPath(ctx, 36, H - 230, W - 72, 192, 32);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = '700 19px "Noto Sans KR", sans-serif';
+      ctx.fillText(`${run.weatherIcon} ${run.weatherLabel}  ·  ${run.date}`, 64, H - 182);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 30px "Noto Sans KR", sans-serif';
+      const title = run.course.length > 20 ? run.course.slice(0, 20) + '…' : run.course;
+      ctx.fillText(title, 64, H - 138);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 34px Inter, sans-serif';
+      ctx.fillText(`${run.distanceKm} km`, 64, H - 78);
+
+      ctx.fillStyle = '#34d399';
+      ctx.fillText(`${paceStr}`, 265, H - 78);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 18px Inter, sans-serif';
+      ctx.fillText('RunArt AI SNAP', 495, H - 78);
+    }
+
+    function drawStylizedRunner(ctx, cx, cy, isColdGear, avatarImg) {
+      ctx.save();
+      // 바닥 그림자
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 175, 78, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 다리 (달리는 역동적 포즈)
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 22;
+      ctx.lineCap = 'round';
+      // 뒷다리
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, cy + 55);
+      ctx.lineTo(cx - 58, cy + 112);
+      ctx.lineTo(cx - 88, cy + 158);
+      ctx.stroke();
+      // 앞다리
+      ctx.beginPath();
+      ctx.moveTo(cx + 12, cy + 55);
+      ctx.lineTo(cx + 56, cy + 105);
+      ctx.lineTo(cx + 42, cy + 165);
+      ctx.stroke();
+
+      // 러닝화 포인트
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.ellipse(cx - 92, cy + 164, 22, 10, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx + 50, cy + 168, 22, 10, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 상의 (겨울 방풍 재킷 vs 반팔/긴팔 러닝복)
+      ctx.fillStyle = isColdGear ? '#0d9488' : '#2563eb';
+      roundRectPath(ctx, cx - 34, cy - 38, 68, 98, 24);
+      ctx.fill();
+
+      // 팔 & 방한 장갑
+      ctx.strokeStyle = isColdGear ? '#115e59' : '#1d4ed8';
+      ctx.lineWidth = 17;
+      ctx.beginPath();
+      ctx.moveTo(cx + 24, cy - 20);
+      ctx.lineTo(cx + 68, cy + 12);
+      ctx.lineTo(cx + 92, cy - 12);
+      ctx.stroke();
+
+      if (isColdGear) {
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(cx + 95, cy - 15, 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 머리 / 사용자 프로필 사진 원형 합성
+      const headR = 44;
+      const headY = cy - 84;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, headY, headR + 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (avatarImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, headY, headR, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(avatarImg, cx - headR, headY - headR, headR * 2, headR * 2);
+        ctx.restore();
+      } else {
+        // 기본 일러스트 러너 얼굴 + 러닝 캡
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(cx, headY, headR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 러닝 캡
+        ctx.fillStyle = '#102033';
+        ctx.beginPath();
+        ctx.arc(cx, headY - 8, headR, Math.PI, 0);
+        ctx.fill();
+        ctx.fillRect(cx, headY - 14, headR + 22, 10);
+
+        // 미소 & 선글라스 포인트
+        ctx.fillStyle = '#0f172a';
+        roundRectPath(ctx, cx - 8, headY - 4, 42, 14, 6);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function downloadArtPng() {
+      const canvas = document.getElementById('artCanvas');
+      const run = getSelectedRun();
+      const link = document.createElement('a');
+      const safeName = (run ? run.course : 'runart').replace(/[^a-zA-Z0-9가-힣_-]/g, '_');
+      link.download = `RunArt_${safeName}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('SNS 인증 이미지(PNG)가 저장되었습니다!');
+    }
+
+    // =========================================================================
+    // 6. 완주 직후 3줄 SNS 캡션 & 해시태그 생성기
+    // =========================================================================
+    function setCaptionTone(tone) {
+      currentCaptionTone = tone;
+      document.querySelectorAll('.tone-btn').forEach((btn) => {
+        if (btn.dataset.tone === tone) {
+          btn.className = 'tone-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-600 text-white';
+        } else {
+          btn.className = 'tone-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600';
+        }
+      });
+      updateSnsCaption();
+    }
+
+    function updateSnsCaption() {
+      const run = getSelectedRun();
+      if (!run) return;
+      const pace = formatPace(run.distanceKm, run.durationSec);
+      const totalKm = runs.reduce((acc, r) => acc + Number(r.distanceKm || 0), 0).toFixed(1);
+
+      let text = '';
+      if (currentCaptionTone === 'clean') {
+        text =
+          `오늘의 러닝 기록 · ${run.course}\n` +
+          `거리 ${run.distanceKm}km | 평균 페이스 ${pace} | ${run.weatherIcon} ${run.weatherLabel}\n` +
+          `#런아트 #러닝기록 #오운완 #꾸준함이답이다 #스마트워치러닝`;
+      } else if (currentCaptionTone === 'mood') {
+        text =
+          `${run.weatherIcon} ${run.weatherLabel} 속을 가볍게 달린 ${run.course}.\n` +
+          `카메라 없이 뛰어도 궤적이 한 폭의 그림처럼 남으니 여운이 길게 갑니다 (${run.distanceKm}km · ${pace}).\n` +
+          `#새벽러닝 #호수공원러닝 #궤적아트 #러닝일기 #RunArt`;
+      } else {
+        text =
+          `월간 목표 ${monthlyGoal}km 도전을 향해 +${run.distanceKm}km 적립 완료! (현재 누적 ${totalKm}km)\n` +
+          `${run.course}에서 평균 ${pace} 페이스로 흔들림 없이 완주했습니다.\n` +
+          `#월간러닝목표 #페이스훈련 #마라톤준비 #러닝크루 #오운완`;
+      }
+      document.getElementById('snsCaptionBox').value = text;
+    }
+
+    function copySnsCaption() {
+      const box = document.getElementById('snsCaptionBox');
+      box.select();
+      box.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('SNS 문구와 해시태그가 클립보드에 복사되었습니다!');
+      } catch (e) {
+        showToast('문구를 길게 눌러 복사해 주세요.');
+      }
+    }
+
+    // =========================================================================
+    // 7. 추천 코스 & 기록 히스토리 렌더링
+    // =========================================================================
+    function filterCourses(cat) {
+      document.querySelectorAll('.course-flt-btn').forEach((btn) => {
+        if (btn.dataset.cflt === cat) {
+          btn.className = 'course-flt-btn py-2 rounded-xl text-xs font-extrabold bg-[#102033] text-white transition';
+        } else {
+          btn.className = 'course-flt-btn py-2 rounded-xl text-xs font-extrabold text-slate-600 transition';
+        }
+      });
+
+      const list = COURSE_CATALOG.filter((c) => c.category === cat);
+      const container = document.getElementById('courseListContainer');
+      container.innerHTML = list
+        .map(
+          (c) => `
+          <div class="glass-card rounded-3xl p-4 border border-slate-200/80 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${c.region}</span>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1">${c.name}</h3>
+              </div>
+              <span class="text-sm font-extrabold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-xl shrink-0">${c.distance} km</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-2xl">
+              <div><strong class="text-slate-800">난이도:</strong> ${c.difficulty}</div>
+              <div><strong class="text-slate-800">추천시간:</strong> ${c.bestTime}</div>
+              <div class="col-span-2"><strong class="text-slate-800">노면:</strong> ${c.surface}</div>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">💡 ${c.tip}</p>
+            <button onclick="simulateCourseRun('${c.id}')" class="w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">
+              ⌚ 이 코스로 가상 워치 기록 체험 & 아트 만들기
+            </button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function simulateCourseRun(courseId) {
+      const c = COURSE_CATALOG.find((item) => item.id === courseId);
+      if (!c) return;
+      const w = WEATHER_PRESETS[currentWeatherKey];
+      // 약 6'55"/km 기준 소요 시간 생성
+      const durSec = Math.round(c.distance * 415);
+      const newRun = {
+        id: 'run_' + Date.now(),
+        date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        course: c.name,
+        distanceKm: c.distance,
+        durationSec: durSec,
+        weatherIcon: w.icon,
+        weatherLabel: `${w.label} · ${w.temp}°C`,
+        tempC: w.temp,
+        scenePreset: c.category === 'global' ? 'sunny_riverside' : 'dawn_lake',
+        artStyle: c.category === 'global' ? 'poster' : 'watercolor',
+        coords: SAMPLE_COORDS[c.coordKey] || SAMPLE_COORDS.seoho_park
+      };
+      runs.unshift(newRun);
+      selectedRunId = newRun.id;
+      saveRuns();
+      refreshDashboardStats();
+      showToast(`'${c.name}' 완주 기록이 생성되었습니다!`);
+      switchTab('studio');
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('historyListContainer');
+      container.innerHTML = runs
+        .map((r) => {
+          const pace = formatPace(r.distanceKm, r.durationSec);
+          const dur = formatDuration(r.durationSec);
+          return `
+            <div onclick="openRunInStudio('${r.id}')" class="glass-card rounded-3xl p-4 border border-slate-200/80 hover:border-emerald-400 cursor-pointer transition flex items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
+                  <span>${r.date}</span>
+                  <span>·</span>
+                  <span>${r.weatherIcon} ${r.weatherLabel}</span>
+                </div>
+                <h3 class="text-sm font-extrabold text-slate-900 truncate mt-0.5">${r.course}</h3>
+                <p class="text-xs text-slate-600 mt-1">
+                  <strong class="text-emerald-700">${r.distanceKm} km</strong> · 페이스 <strong>${pace}</strong> · ${dur}
+                </p>
+              </div>
+              <div class="shrink-0 w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-extrabold text-xs">
+                아트→
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function openRunInStudio(runId) {
+      selectedRunId = runId;
+      switchTab('studio');
+    }
+
+    function resetDemoData() {
+      runs = JSON.parse(JSON.stringify(DEFAULT_RUNS));
+      selectedRunId = runs[0].id;
+      saveRuns();
+      refreshDashboardStats();
+      renderHistoryList();
+      showToast('수원 서호천 · 서호호수공원 · 일월호수 기본 샘플 기록으로 복원했습니다.');
+    }
+
+    // =========================================================================
+    // 8. 앱 초기화
+    // =========================================================================
+    window.onload = function () {
+      loadState();
+      setWeatherPreset('fog');
+      refreshDashboardStats();
+      filterCourses('local');
+      updateAvatarThumb();
+      populateStudioSelect();
+      renderStudioCanvas();
+      updateSnsCaption();
+    };
+  </script>
+</body>
+</html>
